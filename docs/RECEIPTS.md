@@ -19,54 +19,35 @@ The two persistent wrong items are wrong in **every** honest configuration — a
 limit at 3.1 bpw, not a drafting artifact. Note the pre-fix run failed with 10/20 and
 the memcpy-bug diagnosis (see PATCHES.md §2).
 
-Speed (`results/probes/`, 4-prompt probe, 800 tok each):
+Speed (4-prompt probe, 800 tok each):
 
-| Config | essay | code | list | math | mean |
-|---|---|---|---|---|---|
-| serial greedy (temp 0) | — | — | — | — | 253.8 tok/s |
-| sdraft greedy (temp 0) | — | — | — | — | 260.6 tok/s |
-| serial pooled t1.0 | — | — | — | — | 40 tok/s |
-| **sdraft pooled t1.0** | — | — | — | — | **161 tok/s** |
+| Config | mean |
+|---|---|
+| serial greedy (temp 0) | 253.8 tok/s |
+| sdraft greedy (temp 0) | 260.6 tok/s |
+| serial pooled t1.0 | 40 tok/s |
+| **sdraft pooled t1.0** | **161 tok/s** |
 
-Draft-temperature decoupling sweep (essay prompt, chat temp 0.8, greedy-vs-probabilistic
-verify): greedy 57.4 → probabilistic 78.5 (+37%); sweep T0.65 134.6 / T0.50 118.9 /
-T0.35 141.2 (repeatable 136-139) vs greedy 129.3. Long-reasoning gate item: 5,353
-tokens / 104 s to completion post-fix (previously truncated).
+Long-reasoning gate item: 5,353 tokens / 104 s to completion post-fix (previously
+truncated).
 
-## Drafter-temperature + sm_89 on the same card (context)
+## Drafter-temperature decoupling (shipped-chat profile)
 
-`results/probes/probe_strata_sdraft_t08_tk50.json` — shipped-chat profile at temp 0.8
-with the decoupled drafter (T0.35, n_max 15): essay 62-71, code 89-109, list 94-107,
-math ~290, mean 136-139 tok/s.
+Essay probe at chat temp 0.8: greedy verify 57.4 → probabilistic 78.5 tok/s (+37%).
+Sweep T0.65 134.6 / T0.50 118.9 / T0.35 141.2 (repeatable 136-139) vs greedy 129.3.
+Shipped profile with the decoupled drafter (T0.35, n_max 15), temp 0.8:
+essay 62-71 / code 89-109 / list 94-107 / math ~290, mean 136-139 tok/s
+(`results/probes/probe_strata_sdraft_t08_tk50.json`).
 
-## Host-side engine A/B on the same machine (Basalt fork, the family server)
+## Related, on the same box (separate repo)
 
-Same pack (Qwen4-35B-A3B STQ 3.0bpw), same official harness (8K/16K/32K prefill +
-conv/struct/prose decode, 3 passes, seed 1, warm averages). Engine upgrade v0.3.12 →
-v0.3.19, full tables in `results/basalt_upgrade/`:
-
-| Metric | v0.3.12 | v0.3.19 | Δ |
-|---|---|---|---|
-| pp8192 | 7411.7 | 7887.6 | +6.4% |
-| pp16384 | 9233.7 | 9821.0 | +6.4% |
-| pp32768 | 9208.6 | 9873.5 | +7.2% |
-| chat decode | 240.2 ±9.5 | 270.3 ±15.5 | +12.5% |
-| structured/JSON | 535.3 ±8.2 | 601.8 ±5.9 | +12.4% |
-| prose decode | 195.3 ±5.3 | 220.8 ±10.9 | +13.1% |
-
-Draft acceptance 59.2% → 61.5%. Included as a receipt for the "what a 16 GB card
-actually does" record, not as part of this engine.
-
-## 1M-context + vision on 16 GB (same card, same day)
-
-Qwen4-35B-A3B STQ pack, `--max-context 1048576 --kv-resident 20480 --vision dynamic`:
-loads in ~40 s, 4.3 GiB RAM free, 15.3 GiB VRAM; needle-in-haystack 3/3 FOUND at
-27,066 / 54,123 / 107,079 prompt tokens; probe mean 294.5 tok/s (probe4, table in
-`results/probes/probe_stq_1m.json`).
+The Qwen4-35B-A3B serving recipe for the same card — 1M context + vision, ~294 tok/s,
+engine-upgrade A/B receipts — lives in
+[qwen4-35b-a3b-16gb-recipe](https://github.com/MrFadiAi/qwen4-35b-a3b-16gb-recipe).
 
 ## What is NOT included and why
 
-- Family-server ops (watchdog, launchers, tailnet config): ops hygiene, nothing novel.
+- Ops hygiene (watchdogs, launchers, network config): nothing novel, kept private.
 - X/Twitter tooling: unrelated to this engine, kept private.
 - The distilled selector checkpoint: falsified at the gate (see DISTILLATION.md);
   the pipeline to rebuild it ships instead.

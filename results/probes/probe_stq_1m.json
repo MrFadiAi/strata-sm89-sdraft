@@ -1,1 +1,0 @@
-{"label": "stq_1m_vision", "results": {"essay": {"tokens": 800, "seconds": 4.95, "tok_s": 161.8}, "code-gen": {"tokens": 800, "seconds": 3.77, "tok_s": 212.2}, "repetitive-list": {"tokens": 800, "seconds": 2.16, "tok_s": 370.6}, "math": {"tokens": 800, "seconds": 1.85, "tok_s": 433.5}, "MEAN": 294.5}}
