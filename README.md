@@ -10,6 +10,11 @@ not just greedy. Verified gates show the drafted path produces the same answers 
 serial sampling (18/20 = 18/20 on a math gate) while running up to **4x faster** at
 chat temperatures.
 
+> Mirrors: GitHub (this repo) · [Hugging Face](https://huggingface.co/unifer/strata-sm89-sdraft) ·
+> sibling repo for the Swift/Qwen serving recipe:
+> [GitHub](https://github.com/MrFadiAi/qwen4-35b-a3b-16gb-recipe) ·
+> [Hugging Face](https://huggingface.co/unifer/qwen4-35b-a3b-16gb-recipe)
+
 ## Headline results (RTX 4080 16GB, Muse-Glimmer-1.5-30B GSQ-RCO IQ3_XXS + DFlash Q4_K drafter)
 
 | Metric | Serial (no drafting) | **sdraft (this repo)** |
@@ -57,12 +62,27 @@ docs/            DISTILLATION.md, IMATRIX_GAP.md, RECEIPTS.md
 
 Prereqs: an x86_64 box with an RTX 40-series GPU, WSL2 Ubuntu, user-level CUDA 13
 (`~/cuda13`), OpenSSL 3.4.1 (`~/openssl-local`), a Python venv with the engine's pinned
-deps. Models (public, not included here):
+deps. Models are public and not included here — one package holds everything
+(refusal vector, all GSQ-RCO GGUF quants + DFlash drafter + mmproj, packed-int4
+weight packs; ~30 GiB):
 
-- Muse-Glimmer-1.5-30B GSQ-RCO GGUF quants + DFlash drafter:
-  [ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF)
-- Muse-Glimmer-1.5-30B base weights + pack files (refusal vector, configs): Meta's
-  open release on Hugging Face.
+```bash
+MODEL="$HOME/models/glimmer"
+hf download alesha-pro/Muse-Glimmer-1.5-30B-Uncensored-Strata --local-dir "$MODEL"
+```
+
+`scripts/serve_glimmer.sh` hardcodes the pack path (`~/models/strata_pack`) and the
+two GGUF paths (`~/models/gsq-rco-gguf/`) — symlink to match, or edit those lines:
+
+```bash
+mkdir -p ~/models/gsq-rco-gguf
+ln -sfn "$MODEL" ~/models/strata_pack
+ln -sfn "$MODEL/gsq-rco-gguf" ~/models/gsq-rco-gguf
+```
+
+Alternative source for the GGUF quants + drafter only:
+[ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF)
+(same files, quant-only repo).
 
 ```bash
 bash scripts/build_glimmer.sh          # cmake+ninja, GLIMMER_GGUF=ON, sm_89
