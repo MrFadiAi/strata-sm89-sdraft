@@ -1,0 +1,99 @@
+# strata-sm89-sdraft
+
+**Exact sampled speculative drafting for Muse-Glimmer-1.5-30B on RTX 40-class (sm_89) GPUs —
+plus the tooling and receipts behind it.**
+
+This is a modified tree of the [Strata engine](https://github.com/alesha-pro/Strata)
+(MIT, base commit `bf17265`, branch `muse-glimmer15-sm86`) that adds **"sdraft"**:
+speculative drafting whose accept/reject step reproduces *sampled* decoding exactly —
+not just greedy. Verified gates show the drafted path produces the same answers as
+serial sampling (18/20 = 18/20 on a math gate) while running up to **4x faster** at
+chat temperatures.
+
+## Headline results (RTX 4080 16GB, Muse-Glimmer-1.5-30B GSQ-RCO IQ3_XXS + DFlash Q4_K drafter)
+
+| Metric | Serial (no drafting) | **sdraft (this repo)** |
+|---|---|---|
+| MATH-20 quality gate, temp 1.0 | 18/20 | **18/20 — identical, same wrong items** |
+| Long-reasoning item completion | truncated/crashed | **runs to completion (5353 tok)** |
+| Pooled decode speed, temp 1.0 | 40 tok/s | **161 tok/s (4x)** |
+| Greedy decode speed | 253.8 tok/s | 260.6 tok/s (never slower) |
+| Prose speed at temp 0.8 (draft-temp decoupling) | 57.4 tok/s | **78.5 tok/s (+37%)** |
+
+Exactness proof sketch: with target distribution `p` and drafter distribution `q`,
+accept the draft with `min(1, p/q)` and add the residual `(p − q)+` to the proposal —
+the standard speculative-sampling construction (Leviathan et al. 2023). The work here
+is making a fused CUDA-graph engine actually honor it end to end: raw-logit parity,
+top-k/min_p/top-p boundary semantics identical to the serial sampler, residuals
+restricted to the serial support, a correct temp-0 path, and a walk-time mirror so the
+verify step reads the *draft-time* candidate pool. See [PATCHES.md](PATCHES.md).
+
+## The debugging story (why this repo might save you a week)
+
+The engine originally scored 10/20 with a mysterious "3 valid + zeros" candidate pool
+that looked like GPU memory corruption. It was not. The host-side snapshot did:
+
+```c
+memcpy(cands.data(), wsnap.c, sizeof(cands));   // sizeof(std::vector) = 24 bytes!
+```
+
+`sizeof` of a C++ container object is 24 bytes (three pointers), not the 1920 bytes
+of pool data behind it. The GPU was right the whole time; the host read almost none of
+it, every draft got silently auto-accepted, and quality collapsed. In-engine
+capture-safe checkpoint kernels (see the `WATCH` machinery) isolated the fault to this
+one line. Full story + instrumentation in [PATCHES.md](PATCHES.md).
+
+## Repository map
+
+```
+engine/          full modified glimmer15 tree (C++/CUDA + serve scripts), vs base bf17265
+tools/           gguf_replay.py + the drafter distillation pipeline (dump -> project -> train)
+scripts/         build_glimmer.sh, serve_glimmer.sh (serial | sdraft | gate | *-dump modes)
+results/         raw gate/benchmark receipts (JSON + official bench tables)
+docs/            DISTILLATION.md, IMATRIX_GAP.md, RECEIPTS.md
+```
+
+## Quickstart (WSL2, user-level CUDA)
+
+Prereqs: an x86_64 box with an RTX 40-series GPU, WSL2 Ubuntu, user-level CUDA 13
+(`~/cuda13`), OpenSSL 3.4.1 (`~/openssl-local`), a Python venv with the engine's pinned
+deps. Models (public, not included here):
+
+- Muse-Glimmer-1.5-30B GSQ-RCO GGUF quants + DFlash drafter:
+  [ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF)
+- Muse-Glimmer-1.5-30B base weights + pack files (refusal vector, configs): Meta's
+  open release on Hugging Face.
+
+```bash
+bash scripts/build_glimmer.sh          # cmake+ninja, GLIMMER_GGUF=ON, sm_89
+bash scripts/serve_glimmer.sh gate     # exact sampled drafting, gate-clean config
+# or: serial | sdraft | serial-dump | sdraft-dump
+```
+
+Then hit the OpenAI-compatible endpoint on port 8090 (`model: muse-glimmer`).
+Environment knobs: `GLIMMER_DRAFT_TEMP` (decouple drafter temperature from the
+request; 0.35 recommended), `GLIMMER_NO_SAMPLED_DRAFT=1` (serial mode),
+`GLIMMER_SDUMP*`/`GLIMMER_HEADDUMP` (diagnostics), plus the `WATCH` checkpoints
+compiled in (see PATCHES.md).
+
+## Honest limitations
+
+- Speed gain at greedy/temp-0 is small (+2.7%) — argmax-match is the worst case for
+  a drafter; the big win is at sampled temperatures.
+- The distillation attempt (tools/) **did not beat the stock drafter** at the real
+  gate — it ships as tooling + a negative result, not a win. See docs/DISTILLATION.md.
+- Single-request engine (continuous batching exists upstream; untested here).
+
+## Attribution
+
+- Strata engine: **alesha-pro** (MIT) — the fused-pass design and GSQ-RCO GGUF path.
+- Muse-Glimmer-1.5-30B: Meta (Apache 2.0). Qwen4 backbone lineage per model card.
+- DFlash2 drafter lineage: z-lab / incoai (MIT tooling, Apache 2.0 weights); the
+  drafter GGUF used here ships in alesha-pro's GSQ-RCO pack.
+- Speculative sampling math: Leviathan et al. 2023, Chen et al. 2023.
+- Everything in `engine/` beyond base `bf17265`, all of `tools/`, `scripts/`,
+  `docs/`, `results/`: this project (MIT).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

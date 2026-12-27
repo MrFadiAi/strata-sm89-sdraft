@@ -1,0 +1,1 @@
+{"label": "v0319_1m", "results": {"essay": {"tokens": 800, "seconds": 4.18, "tok_s": 191.3}, "code-gen": {"tokens": 800, "seconds": 2.89, "tok_s": 276.6}, "repetitive-list": {"tokens": 800, "seconds": 2.23, "tok_s": 358.3}, "math": {"tokens": 800, "seconds": 1.76, "tok_s": 453.9}, "MEAN": 320.0}}

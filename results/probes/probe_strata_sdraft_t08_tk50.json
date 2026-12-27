@@ -1,0 +1,1 @@
+{"label": "strata_sdraft_t08_tk50", "results": {"essay": {"tokens": 800, "seconds": 6.43, "tok_s": 124.3}, "code-gen": {"tokens": 800, "seconds": 6.08, "tok_s": 131.6}, "repetitive-list": {"tokens": 800, "seconds": 4.79, "tok_s": 167.2}, "math": {"tokens": 800, "seconds": 5.06, "tok_s": 158.1}, "MEAN": 145.3}}
