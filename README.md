@@ -33,6 +33,18 @@ top-k/min_p/top-p boundary semantics identical to the serial sampler, residuals
 restricted to the serial support, a correct temp-0 path, and a walk-time mirror so the
 verify step reads the *draft-time* candidate pool. See [PATCHES.md](PATCHES.md).
 
+## New: Muse on native Windows via Tundra — 85 tok/s, no WSL
+
+The released Tundra Windows binaries are broken on RTX 40-series (sm_86 cubins on an sm_89 card →
+garbage decode, all-zero tokens with the drafter). Building Tundra **natively for sm_89**
+(v0.2.0-dev `main` + Realmagnum's Ada PRs #5–#8) fixes it completely: Muse-Glimmer IQ3_XXS + DFlash
+serves **coherent, needle-exact output at 78.6–85.1 tok/s** on an RTX 4080 — native Windows, 262K
+context, vision on, nearly 2× the WSL fork. Full recipe, receipts, and the build-time traps
+(`-DTUNDRA_MODULAR=OFF`, the explicit `strata-glimmer` target) in
+[docs/TUNDRA-WINDOWS.md](docs/TUNDRA-WINDOWS.md). Upstream contributions:
+[issue #15](https://github.com/alesha-pro/Tundra/issues/15) (bug report + resolution),
+[PR #19](https://github.com/alesha-pro/Tundra/pull/19) (`GLIMMER_DISABLE_SOLO_GRAPHS` recovery hatch).
+
 ## The debugging story (why this repo might save you a week)
 
 The engine originally scored 10/20 with a mysterious "3 valid + zeros" candidate pool
