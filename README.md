@@ -10,11 +10,6 @@ not just greedy. Verified gates show the drafted path produces the same answers 
 serial sampling (18/20 = 18/20 on a math gate) while running up to **4x faster** at
 chat temperatures.
 
-> Mirrors: GitHub (this repo) · [Hugging Face](https://huggingface.co/unifer/strata-sm89-sdraft) ·
-> sibling repo for the Swift/Qwen serving recipe:
-> [GitHub](https://github.com/MrFadiAi/qwen4-35b-a3b-16gb-recipe) ·
-> [Hugging Face](https://huggingface.co/unifer/qwen4-35b-a3b-16gb-recipe)
-
 ## Headline results (RTX 4080 16GB, Muse-Glimmer-1.5-30B GSQ-RCO IQ3_XXS + DFlash Q4_K drafter)
 
 | Metric | Serial (no drafting) | **sdraft (this repo)** |
