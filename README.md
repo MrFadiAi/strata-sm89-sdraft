@@ -57,6 +57,9 @@ reproduced with fp16 KV → not a KV-quantization artifact (upstream report pend
 receipts in [docs/CONTEXT-SCALING.md](docs/CONTEXT-SCALING.md); charts in
 [docs/context-scaling-dashboard.html](docs/context-scaling-dashboard.html).
 
+**Head-to-head with Swift** (Qwen4-35B-A3B on the same card — speed, quality, memory, every Muse engine
+we measured, in one page): [docs/swift-vs-muse.html](docs/swift-vs-muse.html).
+
 ## The debugging story (why this repo might save you a week)
 
 The engine originally scored 10/20 with a mysterious "3 valid + zeros" candidate pool

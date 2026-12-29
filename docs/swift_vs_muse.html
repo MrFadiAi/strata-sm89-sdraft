@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift vs Muse on one RTX 4080 16 GB — the full comparison</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#191919; color:#e6e6e6; font:14px/1.45 "Segoe UI",system-ui,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:28px 20px 40px; }
+  h1 { font-size:21px; margin:0 0 4px; }
+  .sub { color:#9a9a9a; font-size:13px; margin-bottom:22px; }
+  h2.sec { font-size:16px; margin:26px 0 10px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .tile { background:#212121; border:1px solid #2e2e2e; border-radius:10px; padding:12px 14px; }
+  .tile .k { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#9a9a9a; }
+  .tile .v { font-size:20px; font-weight:650; margin:2px 0; }
+  .tile .n { font-size:11.5px; color:#9a9a9a; }
+  .card { background:#212121; border:1px solid #2e2e2e; border-radius:10px; padding:14px 16px 8px; margin-bottom:18px; }
+  .card h2 { font-size:13.5px; margin:0 0 2px; font-weight:600; }
+  .card .cap { font-size:11.5px; color:#9a9a9a; margin-bottom:6px; }
+  .legend { display:flex; gap:18px; font-size:12px; color:#c9c9c9; margin:2px 0 4px; }
+  .legend .chip { display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  svg text { font:11.5px "Segoe UI",sans-serif; }
+  .dl { font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th,td { text-align:right; padding:5px 8px; border-bottom:1px solid #2e2e2e; }
+  th { color:#9a9a9a; font-weight:600; font-size:11.5px; }
+  td.l, th.l { text-align:left; }
+  tr.msw td:first-child { color:#7fb2f2; font-weight:600; }
+  tr.mmu td:first-child { color:#eb9163; font-weight:600; }
+  .roles td { text-align:left; padding:7px 8px; }
+  .roles b.sw { color:#7fb2f2; } .roles b.mu { color:#eb9163; }
+  .foot { font-size:11.5px; color:#9a9a9a; margin-top:14px; line-height:1.55; }
+  .foot b { color:#c9c9c9; }
+  #tip { position:fixed; pointer-events:none; background:#262626; border:1px solid #3a3a3a; border-radius:6px;
+         padding:6px 9px; font-size:12px; display:none; z-index:9; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+</style>
+</head>
+<body data-palette="#338ced,#e76624">
+<div class="wrap">
+  <h1>Swift vs Muse on one RTX 4080 16 GB — the full comparison</h1>
+  <div class="sub">Swift = Qwen4-35B-A3B (Basalt v0.3.19, production) · Muse = Muse-Glimmer-1.5-30B (native Tundra sm_89)
+    · identical needle protocol · same box, driver 610.88, 32 GB RAM · measured 2026-12-19 → 12-29</div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">Chat speed</div><div class="v">294 <span style="color:#9a9a9a;font-size:14px">vs</span> 82 tok/s</div>
+      <div class="n"><b style="color:#7fb2f2">Swift 3.5×</b> faster at short context</div></div>
+    <div class="tile"><div class="k">Reading 1M tokens</div><div class="v" style="white-space:nowrap">132 s <span style="color:#9a9a9a;font-size:14px">vs</span> 11 h 13 m</div>
+      <div class="n"><b style="color:#7fb2f2">Swift 306×</b> faster — same protocol</div></div>
+    <div class="tile"><div class="k">Decode at full 1M</div><div class="v">130 <span style="color:#9a9a9a;font-size:14px">vs</span> 2.7 tok/s</div>
+      <div class="n"><b style="color:#7fb2f2">Swift 48×</b> faster once loaded</div></div>
+    <div class="tile"><div class="k">Recall @10%/90%</div><div class="v">4/4 <span style="color:#9a9a9a;font-size:14px">vs</span> 3/4</div>
+      <div class="n">Muse fails at exactly 128K (quirk); Swift passes everywhere incl. 1M</div></div>
+    <div class="tile"><div class="k">Hard math · MATH-20</div><div class="v">13/20 <span style="color:#9a9a9a;font-size:14px">vs</span> 18/20</div>
+      <div class="n"><b style="color:#eb9163">Muse wins quality</b> — identical 20 items</div></div>
+    <div class="tile"><div class="k">Memory at 1M</div><div class="v">15.3 GB flat</div>
+      <div class="n">VRAM zero-growth, +1 GB RAM · Muse: 15.7 + 4.9 GB spill</div></div>
+  </div>
+
+  <h2 class="sec">Talking speed — every engine we measured for Muse, plus Swift</h2>
+  <div class="card"><h2>Chat decode (tok/s, short prompts, same card)</h2>
+    <div class="cap">same model (Muse-Glimmer IQ3_XXS + drafter) on five engines; Swift is its own model</div>
+    <svg id="cLadder" width="100%" viewBox="0 0 908 210" style="display:block"></svg></div>
+
+  <h2 class="sec">Long context — 128K / 512K / 1M, identical needle test</h2>
+  <div class="card"><h2>Time to first token</h2>
+    <div class="cap">seconds, log–log · reading a full context of that size, cold</div>
+    <div class="legend"><span><span class="chip" style="background:#338ced"></span>Swift</span>
+      <span><span class="chip" style="background:#e76624"></span>Muse</span></div>
+    <svg id="c1" width="100%" viewBox="0 0 908 250" style="display:block"></svg></div>
+
+  <div class="card"><h2>Decode throughput at full context</h2>
+    <div class="cap">tok/s, log-y · generating after the context is loaded</div>
+    <div class="legend"><span><span class="chip" style="background:#338ced"></span>Swift</span>
+      <span><span class="chip" style="background:#e76624"></span>Muse</span></div>
+    <svg id="c2" width="100%" viewBox="0 0 908 250" style="display:block"></svg></div>
+
+  <div class="card"><h2>VRAM peak</h2>
+    <div class="cap">GB · dashed line = 16,376 MiB ceiling · Swift's KV overflow goes to 2 GB of pinned RAM</div>
+    <div class="legend"><span><span class="chip" style="background:#338ced"></span>Swift</span>
+      <span><span class="chip" style="background:#e76624"></span>Muse</span></div>
+    <svg id="c3" width="100%" viewBox="0 0 908 230" style="display:block"></svg></div>
+
+  <h2 class="sec">Quality</h2>
+  <div class="card"><h2>MATH-20 gate (identical 20 items, temp 1.0)</h2>
+    <div class="cap">exact-match score — the one chart Muse wins</div>
+    <svg id="cMath" width="100%" viewBox="0 0 908 120" style="display:block"></svg></div>
+
+  <h2 class="sec">Which one for which job</h2>
+  <div class="card"><table class="roles">
+    <tr><td>📚 Giant documents, 1M-token marathons</td><td><b class="sw">Swift</b> — reads 1M in 2 m 12 s (Muse needs 11 h 13 m), still 130 tok/s after</td></tr>
+    <tr><td>⚡ Daily chat, coding agent, anything speed-sensitive</td><td><b class="sw">Swift</b> — 294 tok/s, 57/59 on a 59-task agentic suite in 10 min</td></tr>
+    <tr><td>🧠 The hardest small-context reasoning</td><td><b class="mu">Muse</b> — 18/20 vs Swift's 13/20 on identical MATH-20 items</td></tr>
+    <tr><td>🗜️ Huge context with tiny memory cost</td><td><b class="sw">Swift</b> — 2 GB of 4-bit KV in RAM, VRAM never grows</td></tr>
+    <tr><td>🖼️ Images</td><td>either — both verified end-to-end (native vision tower / mmproj)</td></tr>
+  </table></div>
+
+  <div class="foot">
+    <b>Protocol.</b> Context charts: two hidden <code>CODE-&#42;-A/B</code> codes at 10% + 90% depth of a deterministic
+    document; unique document per size (cold prefill); streaming TTFT; VRAM/RAM sampled every 2 s. Swift decode at full
+    ctx = 1,200-token generation; Muse values from its bench (needle windows at 128K/512K, cumulative at 1M).
+    1M TTFT reproduced 131.9 / 132.0 s (Swift); 512K ±12%. Engines with no cross-request KV reuse (probe-verified).<br>
+    <b>Engine ladder receipts</b> (all Muse-Glimmer IQ3_XXS + drafter on this card): llama.cpp b13751 serial 40.2 ·
+    Strata fork + sdraft (WSL) 44.1 · Tundra v0.1.0 ZIP serve (serial) 54.0 · Tundra native sm_89 build 82.2
+    (78.6–85.1 across three 1,200-token generations) — see the Muse repo's docs/TUNDRA-WINDOWS.md + CONTEXT-SCALING.md.
+    Swift 294.5 = probe4 chat-mix mean on the production config (receipts in this repo's results/).<br>
+    <b>MATH-20 caveat:</b> Muse was tested at its Q3_K_S quant (2026-12-19), Swift at xhigh reasoning effort; identical
+    items, same grader. Muse's current IQ3_XXS not re-gated.<br>
+    <b>Muse's 128K recall failure</b> is non-monotonic (10K ✅ / 128K ✗ / 512K ✅ / 1M ✅) and reproduced with fp16 KV —
+    not a KV-quantization artifact; upstream report pending.
+  </div>
+</div>
+<div id="tip"></div>
+<script>
+const X = [131072, 524288, 1048576];
+const XL = ["128K", "512K", "1M"];
+const SW = { name:"Swift", c:"#338ced", ttft:[15.32,122.75,132.01], dec:[244.21,177.52,129.92], vram:[15.29,15.29,15.29] };
+const MU = { name:"Muse",  c:"#e76624", ttft:[70,623.18,40373.4],  dec:[164,84,2.7],        vram:[13.7,15.8,15.7] };
+const tip = document.getElementById("tip");
+const GRID = "#2c2c2c", AXIS = "#9a9a9a", NS = "http://www.w3.org/2000/svg";
+
+function draw(id, series, ykey, ydom, ylog, yfmt, extra) {
+  const svg = document.getElementById(id);
+  const W = 908, H = svg.viewBox.baseVal.height;
+  const m = { l:56, r:52, t:14, b:34 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const lx = v => m.l + (Math.log10(v) - Math.log10(X[0])) / (Math.log10(X[2]) - Math.log10(X[0])) * pw;
+  const ly = ylog
+    ? v => m.t + ph - (Math.log10(v) - Math.log10(ydom[0])) / (Math.log10(ydom[1]) - Math.log10(ydom[0])) * ph
+    : v => m.t + ph - (v - ydom[0]) / (ydom[1] - ydom[0]) * ph;
+  const el = (n, a) => { const e = document.createElementNS(NS, n);
+    for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const yt = ylog ? ticksLog(ydom) : ticksLin(ydom);
+  for (const v of yt) {
+    el("line", { x1:m.l, x2:m.l+pw, y1:ly(v), y2:ly(v), stroke:GRID, "stroke-width":1 });
+    el("text", { x:m.l-8, y:ly(v)+4, fill:AXIS, "text-anchor":"end" }).textContent = yfmt(v);
+  }
+  for (const [v, l] of X.map((v, i) => [lx(v), XL[i]]))
+    el("text", { x:v, y:H-12, fill:AXIS, "text-anchor":"middle" }).textContent = l;
+  el("line", { x1:m.l, x2:m.l+pw, y1:m.t+ph, y2:m.t+ph, stroke:GRID, "stroke-width":1 });
+  if (extra) extra(el, lx, ly, m, ph, pw);
+  const hits = [];
+  for (const s of series) {
+    const pts = X.map((x, i) => [lx(x), ly(s[ykey][i])]);
+    el("path", { d: pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" "),
+      fill:"none", stroke:s.c, "stroke-width":2 });
+    pts.forEach((p, i) => {
+      el("circle", { cx:p[0], cy:p[1], r:4.5, fill:s.c, stroke:"#191919", "stroke-width":2 });
+      hits.push({ x:p[0], y:p[1], s:s.name, c:s.c, size:XL[i], val:s[ykey][i] });
+    });
+    const p = pts[2];
+    el("text", { x:p[0]+10, y:p[1]+4, fill:s.c, class:"dl" }).textContent = s.name;
+  }
+  hookHover(svg, hits, yfmt);
+}
+function hookHover(svg, hits, yfmt) {
+  svg.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect();
+    const sc = r.width / 908;
+    const mx = (ev.clientX - r.left) / sc, my = (ev.clientY - r.top) / sc;
+    let best = null, bd = 1e9;
+    for (const h of hits) { const d = (h.x-mx)**2 + (h.y-my)**2; if (d < bd) { bd = d; best = h; } }
+    if (best && bd < 1200) {
+      tip.style.display = "block";
+      tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY - 10) + "px";
+      tip.innerHTML = `<span style="color:${best.c}">●</span> <b>${best.s}</b> ${best.size} — ${yfmt(best.val)}`;
+    } else tip.style.display = "none";
+  });
+  svg.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+function ticksLog([a, b]) {
+  const out = []; const p0 = Math.ceil(Math.log10(a)), p1 = Math.floor(Math.log10(b));
+  for (let p = p0; p <= p1; p++) { const v = 10**p; if (v >= a*0.99 && v <= b*1.01) out.push(v);
+    for (const mm of [2,5]) { const w = mm*10**p; if (w >= a*0.99 && w <= b*1.01 && w < b) out.push(w); } }
+  return out;
+}
+function ticksLin([a, b]) { const out = []; for (let v = Math.ceil(a); v <= b; v += v < 10 ? 2 : 5) out.push(v); return out; }
+const f1 = v => v >= 1000 ? (v/1000).toFixed(0) + "k" : v >= 10 ? v.toFixed(0) : v.toFixed(1);
+const f2 = v => v >= 10 ? v.toFixed(0) : v.toFixed(1);
+const f3 = v => v.toFixed(1);
+
+// ---- engine ladder (horizontal bars) ----
+(function(){
+  const svg = document.getElementById("cLadder");
+  const W = 908, H = svg.viewBox.baseVal.height;
+  const m = { l:238, r:120, t:8, b:8 };
+  const pw = W - m.l - m.r, dom = 320;
+  const el = (n, a) => { const e = document.createElementNS(NS, n);
+    for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const rows = [
+    { name:"llama.cpp serial",          v:40.2,  lab:"40.2",  c:"#e76624" },
+    { name:"Strata fork + sdraft (WSL)",v:44.1,  lab:"44.1",  c:"#e76624" },
+    { name:"Tundra v0.1.0 ZIP (serial)",v:54.0,  lab:"54.0",  c:"#e76624" },
+    { name:"Tundra native sm_89 (ours)",v:82.2,  lab:"82.2  (78.6–85.1)", c:"#e76624" },
+    { name:"Swift · Basalt v0.3.19",    v:294.5, lab:"294.5", c:"#338ced" },
+  ];
+  const bh = 24, gap = 12, hits = [];
+  rows.forEach((r, i) => {
+    const y = m.t + i * (bh + gap);
+    const w = Math.max(2, r.v / dom * pw);
+    const rx = 4;
+    el("path", { d:`M${m.l},${y} L${m.l+w-rx},${y} Q${m.l+w},${y} ${m.l+w},${y+rx} L${m.l+w},${y+bh-rx} Q${m.l+w},${y+bh} ${m.l+w-rx},${y+bh} L${m.l},${y+bh} Z`,
+      fill:r.c });
+    el("text", { x:m.l-10, y:y+bh/2+4, fill:"#c9c9c9", "text-anchor":"end" }).textContent = r.name;
+    el("text", { x:m.l+w+8, y:y+bh/2+4, fill:"#e6e6e6", "font-weight":600 }).textContent = r.lab;
+    hits.push({ x:m.l+w/2, y:y+bh/2, s:r.name, c:r.c, size:"chat decode", val:r.v });
+  });
+  hookHover(svg, hits, v => v.toFixed(1) + " tok/s");
+})();
+
+draw("c1", [SW, MU], "ttft", [8, 60000], true, f1, (el, lx, ly, m, ph, pw) => {
+  el("text", { x:lx(1048576)-8, y:ly(132.01)-16, fill:AXIS, "text-anchor":"end" }).textContent = "132 s";
+  el("text", { x:lx(1048576)-8, y:ly(40373.4)-16, fill:AXIS, "text-anchor":"end" }).textContent = "11 h 13 m";
+});
+draw("c2", [SW, MU], "dec", [2, 400], true, f2, (el, lx, ly, m, ph, pw) => {
+  el("text", { x:lx(1048576)-8, y:ly(2.7)-14, fill:AXIS, "text-anchor":"end" }).textContent = "2.7 tok/s";
+});
+draw("c3", [SW, MU], "vram", [0, 17.5], false, f3, (el, lx, ly, m, ph, pw) => {
+  const cy = ly(16.376);
+  el("line", { x1:m.l, x2:m.l+pw, y1:cy, y2:cy, stroke:"#5a5a5a", "stroke-width":1, "stroke-dasharray":"5 4" });
+  el("text", { x:m.l+pw-4, y:cy-6, fill:AXIS, "text-anchor":"end", "font-size":10.5 }).textContent = "VRAM ceiling 16.4";
+});
+
+// ---- MATH-20 (horizontal bars, domain 0-20) ----
+(function(){
+  const svg = document.getElementById("cMath");
+  const W = 908, H = svg.viewBox.baseVal.height;
+  const m = { l:130, r:60, t:10, b:24 };
+  const pw = W - m.l - m.r;
+  const el = (n, a) => { const e = document.createElementNS(NS, n);
+    for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  for (const v of [0,5,10,15,20]) {
+    const x = m.l + v/20*pw;
+    el("line", { x1:x, x2:x, y1:m.t, y2:H-m.b, stroke:GRID, "stroke-width":1 });
+    el("text", { x:x, y:H-8, fill:AXIS, "text-anchor":"middle" }).textContent = v;
+  }
+  const rows = [
+    { name:"Swift (xhigh)", v:13, c:"#338ced" },
+    { name:"Muse (Q3_K_S)", v:18, c:"#e76624" },
+  ];
+  const bh = 26, gap = 10, hits = [];
+  rows.forEach((r, i) => {
+    const y = m.t + i * (bh + gap);
+    const w = r.v/20*pw, rx = 4;
+    el("path", { d:`M${m.l},${y} L${m.l+w-rx},${y} Q${m.l+w},${y} ${m.l+w},${y+rx} L${m.l+w},${y+bh-rx} Q${m.l+w},${y+bh} ${m.l+w-rx},${y+bh} L${m.l},${y+bh} Z`,
+      fill:r.c });
+    el("text", { x:m.l-10, y:y+bh/2+4, fill:"#c9c9c9", "text-anchor":"end" }).textContent = r.name;
+    el("text", { x:m.l+w+8, y:y+bh/2+4, fill:"#e6e6e6", "font-weight":600 }).textContent = r.v + "/20";
+    hits.push({ x:m.l+w/2, y:y+bh/2, s:r.name, c:r.c, size:"MATH-20", val:r.v });
+  });
+  hookHover(svg, hits, v => v + "/20 exact match");
+})();
+</script>
+</body>
+</html>
