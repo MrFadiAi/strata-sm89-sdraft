@@ -19,7 +19,8 @@ points at the sm_86-cubins-on-sm_89 path itself as the poisoned piece (see the u
 | Raw greedy "What is 37 × 19?" | answers **703**, stops cleanly at `<|eot|>` |
 | 3 × 1,200-token chat generations (prose / technical / structured) | coherent, correct, well-structured; **78.6 / 83.0 / 85.1 tok/s** end-to-end incl. reasoning |
 | Needle retrieval, ~10K-token prompt | exact hit ("ZX-88-NOVA"); prefill **1,549–1,644 tok/s** |
-| Context / vision | 262,144 ctx, images on |
+| Context / vision | 262,144 ctx at verification; **default now 524,288 (512K)** per the context-scaling bench, images on |
+| Context scaling 128K / 512K / 1M | full bench in [CONTEXT-SCALING.md](CONTEXT-SCALING.md): 70 s / 10.4 min / 11 h 13 m TTFT; 164 / 84 / 2.7 tok/s decode; recall exact at 512K and 1M |
 | For comparison | our WSL Strata fork + sdraft: 44 tok/s · llama.cpp b13751 serial: 40 tok/s |
 
 ## Toolchain

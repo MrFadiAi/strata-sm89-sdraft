@@ -45,6 +45,18 @@ context, vision on, nearly 2× the WSL fork. Full recipe, receipts, and the buil
 [issue #15](https://github.com/alesha-pro/Tundra/issues/15) (bug report + resolution),
 [PR #19](https://github.com/alesha-pro/Tundra/pull/19) (`GLIMMER_DISABLE_SOLO_GRAPHS` recovery hatch).
 
+## Context scaling measured: 128K / 512K / 1M on 16 GB
+
+The same native build was pushed through a full context-scaling bench — TTFT, decode throughput, VRAM/RAM
+peaks, and needle recall at 10%/90% depth. Highlights: **512K is the biggest no-compromise setting**
+(623 s to read 500K tokens, 84 tok/s decode at full context, perfect recall, entirely on-card);
+**1M works via KV spill to RAM** (11 h 13 m to read 1,000,784 tokens, recall still exact, 22.3/32 GB RAM);
+and decode at a *full* 128K context runs **164 tok/s — above the short-prompt baseline**, because the
+drafter likes structured context. One quirk found: non-monotonic recall failure at exactly 128K,
+reproduced with fp16 KV → not a KV-quantization artifact (upstream report pending). Numbers, method and
+receipts in [docs/CONTEXT-SCALING.md](docs/CONTEXT-SCALING.md); charts in
+[docs/context-scaling-dashboard.html](docs/context-scaling-dashboard.html).
+
 ## The debugging story (why this repo might save you a week)
 
 The engine originally scored 10/20 with a mysterious "3 valid + zeros" candidate pool

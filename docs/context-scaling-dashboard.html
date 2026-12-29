@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse-Glimmer on RTX 4080 — context scaling bench</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --surface: #191919; --surface-2: #202020;
+    --text: #efefef; --text-2: #9c9c9c;
+    --grid: #2c2c2c;
+    --s1: #338ced; --s2: #e76624;
+    --good: #00a888; --warn: #d28e05;
+  }
+  body { background: var(--surface); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; margin: 0; padding: 24px; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: var(--text-2); font-size: 12.5px; margin-bottom: 18px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .tile { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; }
+  .tile .k { color: var(--text-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .tile .v { font-size: 21px; font-weight: 600; margin-top: 3px; }
+  .tile .n { color: var(--text-2); font-size: 11.5px; margin-top: 2px; }
+  .charts { display: grid; grid-template-columns: 1fr; gap: 14px; max-width: 980px; }
+  .card { background: var(--surface-2); border-radius: 8px; padding: 14px 16px 10px; }
+  .card h2 { font-size: 13.5px; margin: 0 0 2px; font-weight: 600; }
+  .card .d { color: var(--text-2); font-size: 11.5px; margin-bottom: 6px; }
+  svg { display: block; width: 100%; height: auto; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin: 2px 0 4px; }
+  .legend b { color: var(--text); font-weight: 600; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  table { border-collapse: collapse; width: 100%; max-width: 980px; font-size: 12.5px; margin-top: 4px; }
+  th, td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--grid); }
+  th { color: var(--text-2); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .ok { color: var(--good); font-weight: 600; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .foot { color: var(--text-2); font-size: 11.5px; margin-top: 14px; max-width: 980px; }
+  .tip { position: fixed; pointer-events: none; background: #0d0d0d; border: 1px solid var(--grid);
+         border-radius: 6px; padding: 7px 10px; font-size: 12px; color: var(--text); display: none; z-index: 9;
+         box-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>Muse-Glimmer-1.5-30B · context scaling on RTX 4080 (16 GB)</h1>
+<div class="sub">Tundra 0.2.0-dev, native Windows sm_89 build (89-real SASS) · IQ3_XXS + DFlash-2 drafter · int8 KV · needle-recall at 10% / 90% depth · measured 2026-12-28/29</div>
+
+<div class="tiles">
+  <div class="tile"><div class="k">128K · TTFT</div><div class="v">70 s</div><div class="n">decode 164 tok/s</div></div>
+  <div class="tile"><div class="k">512K · TTFT</div><div class="v">10.4 min</div><div class="n">decode 84 tok/s · recall ✅</div></div>
+  <div class="tile"><div class="k">1M · TTFT</div><div class="v">11h 13m</div><div class="n">KV streams past 16 GB VRAM</div></div>
+  <div class="tile"><div class="k">1M · recall</div><div class="v ok">✅ both codes</div><div class="n">found in 1,000,784-token context</div></div>
+</div>
+
+<div class="charts">
+  <div class="card">
+    <h2>Time to first token</h2>
+    <div class="d">log–log. 128K fits in VRAM; 512K grazes it; 1M streams KV from system RAM/NVMe.</div>
+    <svg id="c1"></svg>
+  </div>
+  <div class="card">
+    <h2>Decode throughput</h2>
+    <div class="d">tokens/s while generating (400-token answers, temp 0.2). The 1M point is the cumulative average including the 11h prefill wait.</div>
+    <svg id="c2"></svg>
+  </div>
+  <div class="card">
+    <h2>Peak memory during request</h2>
+    <div class="d">VRAM peaks near the 16 GB ceiling from 512K up; system RAM absorbs spilled KV at 1M (22.3 GB of 32 GB).</div>
+    <div class="legend"><span><span class="sw" style="background:var(--s1)"></span><b>VRAM</b> peak</span>
+                       <span><span class="sw" style="background:var(--s2)"></span><b>System RAM</b> in use, peak</span></div>
+    <svg id="c3"></svg>
+  </div>
+  <div class="card">
+    <h2>Raw numbers</h2>
+    <table>
+      <tr><th>Context</th><th>Prompt tokens</th><th>TTFT</th><th>Decode tok/s</th><th>VRAM peak</th><th>RAM peak</th><th>Recall</th></tr>
+      <tr><td>~10K (ref)</td><td class="num">9,946</td><td class="num">6.1 s</td><td class="num">78.6–85.1</td><td class="num">—</td><td class="num">—</td><td class="ok">✅ pass</td></tr>
+      <tr><td>128K</td><td class="num">125,164</td><td class="num">66–70 s</td><td class="num">155–165</td><td class="num">13.7 GB</td><td class="num">13.4 GB</td><td class="warn">⚠️ echo-trap (fp16 too)</td></tr>
+      <tr><td>512K</td><td class="num">500,373</td><td class="num">10.4 min</td><td class="num">83.6</td><td class="num">15.8 GB</td><td class="num">13.6 GB</td><td class="ok">✅ both codes</td></tr>
+      <tr><td>1M</td><td class="num">1,000,784</td><td class="num">11h 13m</td><td class="num">2.7*</td><td class="num">15.7 GB</td><td class="num">22.3 GB</td><td class="ok">✅ both codes (in reasoning)</td></tr>
+    </table>
+  </div>
+</div>
+<div class="foot">*1M decode is the cumulative average over the whole request wall (11h 13m prefill + 377-token answer); instantaneous post-prefill decode not separable. 128K recall shows a non-monotonic quirk — the model's reasoning echoes the document start instead of answering; it fails with fp16 KV too, while 10K / 512K / 1M all pass. Reported upstream. Prefill rates: ~1.8K tok/s (128K) → ~800 (512K) → ~25 avg (1M, spill-bound). VRAM ceiling = 16,376 MiB. GPU idle reference: 551 MiB.</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const pts = {
+  ctx:   [9946, 125164, 500373, 1000784],
+  labels:["~10K","128K","512K","1M"],
+  ttft:  [6.1, 69.9, 623.2, 40373.4],
+  dec:   [82.2, 164.5, 83.6, 2.7],
+  vram:  [null, 13675, 15837, 15694],
+  ram:   [null, 13370, 13570, 22260],
+};
+const W = 920, H = 240, M = {l:64, r:52, t:14, b:30};
+const lg2 = v => Math.log2(v);
+const tip = document.getElementById("tip");
+
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 10);
+  const y = Math.min(ev.clientY + 14, window.innerHeight - tip.offsetHeight - 10);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+function fmtTTFT(s) {
+  if (s < 90) return s.toFixed(1) + " s";
+  if (s < 5400) return (s/60).toFixed(1) + " min";
+  const h = Math.floor(s/3600), m = Math.round((s%3600)/60);
+  return h + "h " + m + "m";
+}
+
+function lineChart(id, series, yFn, yTicks, fmtY, tipFn) {
+  const svg = document.getElementById(id);
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+  const X = v => M.l + (lg2(v) - lg2(pts.ctx[0])) / (lg2(pts.ctx[3]) - lg2(pts.ctx[0])) * iw;
+  const [y0, y1] = yFn;
+  const Y = v => M.t + ih - (Math.log10(Math.max(v,y0)) - Math.log10(y0)) / (Math.log10(y1) - Math.log10(y0)) * ih;
+  let g = "";
+  for (const tv of yTicks) g += `<line x1="${M.l}" y1="${Y(tv)}" x2="${W-M.r}" y2="${Y(tv)}" stroke="var(--grid)" stroke-width="1"/>`
+    + `<text x="${M.l-8}" y="${Y(tv)+4}" fill="var(--text-2)" font-size="10.5" text-anchor="end">${fmtY(tv)}</text>`;
+  for (let i = 0; i < pts.ctx.length; i++)
+    g += `<text x="${X(pts.ctx[i])}" y="${H-8}" fill="var(--text-2)" font-size="10.5" text-anchor="middle">${pts.labels[i]}</text>`
+       + `<line x1="${X(pts.ctx[i])}" y1="${M.t}" x2="${X(pts.ctx[i])}" y2="${M.t+ih}" stroke="var(--grid)" stroke-width="1" opacity=".55"/>`;
+  const colors = ["var(--s1)","var(--s2)"];
+  series.forEach((sr, si) => {
+    const arr = sr.vals.map((v,i) => v==null ? null : [X(pts.ctx[i]), Y(v), i]).filter(p=>p);
+    if (arr.length > 1)
+      g += `<path d="${arr.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${colors[si]}" stroke-width="2" stroke-linejoin="round"/>`;
+    arr.forEach(p => g += `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--surface)" stroke="${colors[si]}" stroke-width="2"/>`);
+    const last = arr[arr.length-1];
+    if (last) g += `<text x="${last[0]+9}" y="${last[1]+4}" fill="var(--text)" font-size="11.5" font-weight="600">${sr.endLabel}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g + `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="transparent" id="${id}-hit"/>`;
+  const hit = svg.querySelector(`#${id}-hit`);
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect();
+    const mx = (ev.clientX - r.left) * (W / r.width);
+    let bi = 0, bd = 1e9;
+    pts.ctx.forEach((v,i) => { const d = Math.abs(X(v)-mx); if (d < bd) { bd = d; bi = i; } });
+    showTip(tipFn(bi), ev);
+  });
+  hit.addEventListener("mouseleave", hideTip);
+}
+
+lineChart("c1",
+  [{vals: pts.ttft, endLabel: "11h 13m"}],
+  [1, 200000], [1,10,60,600,3600,36000],
+  v => v<60? v+"s" : v<3600? (v/60)+"m" : (v/3600)+"h",
+  i => `<b>${pts.labels[i]}</b> — TTFT <b>${fmtTTFT(pts.ttft[i])}</b><br>${pts.ctx[i].toLocaleString()} prompt tokens`);
+
+lineChart("c2",
+  [{vals: pts.dec, endLabel: "2.7*"}],
+  [1, 400], [1,10,50,100,200,400],
+  v => v + " t/s",
+  i => `<b>${pts.labels[i]}</b> — decode <b>${pts.dec[i].toFixed(1)} tok/s</b>${i===3?" (cumulative incl. prefill)":""}<br>${pts.ctx[i].toLocaleString()} prompt tokens`);
+
+lineChart("c3",
+  [{vals: pts.vram, endLabel: "15.7"}, {vals: pts.ram, endLabel: "22.3"}],
+  [2048, 32768], [8192, 16384, 24576, 32768],
+  v => (v/1024).toFixed(0).padStart(2," ") + " GB",
+  i => `<b>${pts.labels[i]}</b><br>VRAM peak <b>${(pts.vram[i]/1024).toFixed(1)} GB</b> · RAM peak <b>${(pts.ram[i]/1024).toFixed(1)} GB</b><br>${pts.ctx[i].toLocaleString()} prompt tokens`);
+</script>
+</body>
+</html>
