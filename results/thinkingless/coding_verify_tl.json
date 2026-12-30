@@ -1,0 +1,58 @@
+[
+ {
+  "task": "cloth",
+  "page_errors": 0,
+  "console_errors": 0,
+  "error_samples": [],
+  "raf_advanced": true,
+  "raf_delta": 49,
+  "dom_checks": {
+   "!!document.querySelector('canvas')": true,
+   "/wind|tear|reset|cloth/i.test(document.body.inne": true
+  },
+  "dom_all_ok": true,
+  "text_head": "VERLET CLOTH\n\n40 \u00d7 28 \u00a0\u00b7\u00a0 structural + shear constraints \u00a0\u00b7\u00a0 pinned top corners\n\nFPS\n60\nTORN\n0\nMODE\nFREE\nLeft-drag grab & pull \u00a0\u00b7\u00a0 Right-drag tear\nT tear mode \u00a0 R reset \u00a0 Space pause\nWIND\n+25\n\u2702 Tear\nWireframe\nPause\n\u21ba Reset"
+ },
+ {
+  "task": "hexagon",
+  "page_errors": 0,
+  "console_errors": 0,
+  "error_samples": [],
+  "raf_advanced": true,
+  "raf_delta": 49,
+  "dom_checks": {
+   "!!document.querySelector('canvas')": true,
+   "/fps|ball/i.test(document.body.innerText)": true
+  },
+  "dom_all_ok": true,
+  "text_head": "Hexagon Physics\n\nRotating walls \u00a0\u00b7\u00a0 gravity \u00a0\u00b7\u00a0 collisions\n\nBALLS\n5\nELAPSED\n00:07.9\nFPS\n60\nSTATE\nRunning\nPause\nClick the canvas or press Space to pause / resume. A new ball spawns every 3 seconds, up to 40.\nGravity\nAir drag\nWall restitution\nBall collisions\nMoving walls"
+ },
+ {
+  "task": "json",
+  "page_errors": 0,
+  "console_errors": 0,
+  "error_samples": [],
+  "raf_advanced": false,
+  "raf_delta": 0,
+  "dom_checks": {
+   "document.body.innerText.length > 500": true,
+   "/parse|pretty/i.test(document.body.innerText)": true
+  },
+  "dom_all_ok": true,
+  "text_head": "{ }\nHand-Written JSON Parser\nTokenizer + recursive-descent parser \u00a0\u2022\u00a0 2-space pretty printer \u00a0\u2022\u00a0 No built-in JSON shortcuts\nTests: 42\nPass: 42\nFail: 0\nInput JSON\nPaste or edit\nFormat\nLoad Example\nClear\nValid \u2713\nPretty-printed output\n2-space indent\n{\n  \"name\": \"Ada Lovelace\",\n  \"age\": 36,\n  \"skills\": [\n    \"math\",\n    \"computing\",\n    \"poetry\"\n  ],\n  \"active\": true,\n  \"score\": 98,\n  \"note\": \"caf\u00e9\",\n  \"address\": {\n    \"city\": \"London\",\n    \"zip\": \"12345\"\n  },\n  \"misc\": null\n}\nSelf-test suite \u2014 runs automatically on load\nTokenizer + parser + printer\n\u2713 All 42 tests passed\n42 passed, 0 failed, 42 to"
+ },
+ {
+  "task": "pathfinder",
+  "page_errors": 0,
+  "console_errors": 0,
+  "error_samples": [],
+  "raf_advanced": true,
+  "raf_delta": 48,
+  "dom_checks": {
+   "/wall|path|start/i.test(document.body.innerText)": true,
+   "!!(document.querySelector('canvas') || document.": true
+  },
+  "dom_all_ok": true,
+  "text_head": "A* Pathfinding Visualizer\n\nDraw walls, move the start & end, then watch A* explore the grid in real time.\n\nGrid 40 \u00d7 24 \u00a0\u00b7\u00a0 Heuristic Manhattan \u00a0\u00b7\u00a0 Idle\n\u25b6 Play\nStep\nDIRECTIONS\n4-Dir\n8-Dir\nStep-by-step\nSPEED\n40 steps/s\nRandom Maze\nClear Walls\nReset\nNODES EXPANDED\n0\nClosed set size\nOPEN SET\n0\nFrontier awaiting expansion\nPATH LENGTH\n\u2014\nNot found yet\nSEARCH TIME\n0.00 ms\nLive animation clock\nClick-drag to draw / erase walls \u00a0\u00b7\u00a0 Drag the green start and red end nodes \u00a0\u00b7\u00a0 Press Play to animate the search\nStart\nEnd\nWall\nOpen set\nClosed set\nFinal path\nA* uses Manhattan distance in 4-direction mode and O"
+ }
+]

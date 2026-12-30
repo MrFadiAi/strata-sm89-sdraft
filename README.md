@@ -60,6 +60,20 @@ receipts in [docs/CONTEXT-SCALING.md](docs/CONTEXT-SCALING.md); charts in
 **Head-to-head with Swift** (Qwen4-35B-A3B on the same card — speed, quality, memory, every Muse engine
 we measured, in one page): [docs/swift-vs-muse.html](docs/swift-vs-muse.html).
 
+## Thinkingless: −36% thinking tokens, same quality — merged into our own GGUF (2026-12-30)
+
+The community's [Muse-Glimmer-1.5-30B-Thinkingless](https://huggingface.co/Ash-Eriga/Muse-Glimmer-1.5-30B-Thinkingless)
+(zero-training rank-1 edit, 11 attention sites, Apache 2.0) claims ~35% fewer reasoning tokens at
+high/xhigh effort with equal accuracy. Our Tundra build has no `--lora` and the merged BF16
+checkpoint is 55.5 GB — so `scripts/patch_gguf.py` merges the adapter **directly into our
+GSQ-RCO IQ3_XXS GGUF** (11 tensors dequantized → delta added → requantized Q8_0, everything else
+byte-identical; per-site delta magnitudes match upstream's `merge_fidelity.json` to 3 decimals).
+Measured against an upcast-only control build on 4 bake-off tasks: **−35.8% thinking tokens,
+−25% wall time, decode speed unchanged, and all 4 artifacts pass headless verification with zero
+errors.** Muse's production config now boots this file by default (rollback = one line, the
+original GGUF is untouched). Numbers, method, caveats and receipts in
+[docs/THINKINGLESS.md](docs/THINKINGLESS.md).
+
 ## The debugging story (why this repo might save you a week)
 
 The engine originally scored 10/20 with a mysterious "3 valid + zeros" candidate pool
